@@ -45,7 +45,4 @@ git add .
 git commit -m "feat: start CommerceFlow Blazor dashboard and products CRUD"
 ```
 
-Kolejne commity rób po każdej istotnej zmianie. Nie odkładaj ich do końca projektu.
 
-## Ważne
-Kod nie był kompilowany w środowisku przygotowania plików (brak SDK .NET). W razie ewentualnego komunikatu kompilatora prześlij treść błędu.
