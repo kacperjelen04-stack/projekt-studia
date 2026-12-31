@@ -1,0 +1,57 @@
+@page "/products"
+@inject ProductService ProductsService
+
+<PageTitle>Produkty | CommerceFlow</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">KATALOG</div><h1>Produkty</h1><p>Przeglądaj i zarządzaj produktami swojego sklepu.</p></div><a class="btn btn-primary" href="/products/new">＋ Dodaj produkt</a></div>
+@if (!string.IsNullOrEmpty(success)) { <div class="notice notice-success">@success</div> }
+@if (!string.IsNullOrEmpty(error)) { <div class="notice notice-error">@error</div> }
+<section class="panel">
+    <div class="toolbar"><input class="search-input" placeholder="Szukaj po nazwie lub SKU..." aria-label="Wyszukaj produkty" @bind="search" @bind:event="oninput" /><select class="select-input" aria-label="Filtruj kategorię" @bind="category"><option value="">Wszystkie kategorie</option>@foreach (var cat in categories) { <option value="@cat">@cat</option> }</select><span class="result-count">@Filtered.Count() wyników</span></div>
+    <div class="table-scroll"><table><thead><tr><th>PRODUKT</th><th>SKU</th><th>KATEGORIA</th><th>CENA</th><th>STAN</th><th>AKCJE</th></tr></thead><tbody>
+        @foreach (var product in Filtered)
+        {
+            <tr><td><strong>@product.Name</strong></td><td class="mono">@product.Sku</td><td>@product.Category</td><td>@product.Price.ToString("N2") zł</td><td><span class="status @(product.StockQuantity == 0 ? "status-danger" : product.IsLowStock ? "status-warning" : "status-good")">@(product.StockQuantity == 0 ? "Brak" : $"{product.StockQuantity} szt.")</span></td><td class="actions"><a class="btn btn-small" href="@($"/products/edit/{product.Id}")">Edytuj</a><button type="button" class="btn btn-small btn-danger-outline" @onclick="() => AskDelete(product.Id)">Usuń</button></td></tr>
+            @if (pendingDeleteId == product.Id)
+            {
+                <tr class="confirmation"><td colspan="6"><span>Na pewno usunąć produkt <strong>@product.Name</strong>?</span><button class="btn btn-small btn-danger" @onclick="() => Delete(product.Id)">Tak, usuń</button><button class="btn btn-small" @onclick="CancelDelete">Anuluj</button></td></tr>
+            }
+        }
+        @if (!Filtered.Any()) { <tr><td colspan="6" class="empty">Brak produktów spełniających kryteria.</td></tr> }
+    </tbody></table></div>
+</section>
+<div class="hint">Dane demonstracyjne są przechowywane tylko w pamięci aplikacji (Etap 1). Po odświeżeniu połączenia lub restarcie mogą się zresetować.</div>
+
+@code {
+    [SupplyParameterFromQuery] public string? Message { get; set; }
+    private List<Product> items = [];
+    private List<string> categories = [];
+    private string search = "";
+    private string category = "";
+    private string? success;
+    private string? error;
+    private Guid? pendingDeleteId;
+
+    private IEnumerable<Product> Filtered => items.Where(p =>
+        (string.IsNullOrWhiteSpace(search) || p.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || p.Sku.Contains(search, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrEmpty(category) || p.Category == category));
+
+    protected override void OnInitialized() => Reload();
+    protected override void OnParametersSet()
+    {
+        if (Message == "saved") success = "Produkt został zapisany.";
+    }
+
+    private void Reload()
+    {
+        items = ProductsService.All().ToList();
+        categories = items.Select(x => x.Category).Distinct().OrderBy(x => x).ToList();
+    }
+    private void AskDelete(Guid id) { pendingDeleteId = id; error = null; success = null; }
+    private void CancelDelete() => pendingDeleteId = null;
+    private void Delete(Guid id)
+    {
+        try { ProductsService.Delete(id); success = "Produkt został usunięty."; error = null; Reload(); }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+        pendingDeleteId = null;
+    }
+}

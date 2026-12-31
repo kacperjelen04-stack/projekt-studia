@@ -1,0 +1,36 @@
+@page "/"
+@inject ProductService Products
+
+<PageTitle>Dashboard | CommerceFlow</PageTitle>
+<div class="page-heading">
+    <div><div class="eyebrow">PRZEGLĄD</div><h1>Dashboard</h1><p>Witaj w panelu zarządzania sklepem. Oto przegląd Twoich produktów.</p></div>
+    <a class="btn btn-primary" href="/products/new">＋ Dodaj produkt</a>
+</div>
+<div class="notice"><strong>Etap 1:</strong> interfejs i operacje na produktach działają na danych w pamięci. Zamówienia, klienci i baza SQL powstaną w kolejnych etapach.</div>
+<div class="metric-grid">
+    <div class="metric-card"><div class="metric-icon blue">▣</div><div class="metric-label">Wszystkie produkty</div><div class="metric-value">@items.Count</div><div class="metric-foot">Produkty w katalogu</div></div>
+    <div class="metric-card"><div class="metric-icon green">✓</div><div class="metric-label">Dostępne produkty</div><div class="metric-value">@items.Count(x => x.StockQuantity > 0)</div><div class="metric-foot">Stan powyżej zera</div></div>
+    <div class="metric-card"><div class="metric-icon orange">!</div><div class="metric-label">Niski stan magazynowy</div><div class="metric-value">@items.Count(x => x.IsLowStock)</div><div class="metric-foot">5 sztuk lub mniej</div></div>
+    <div class="metric-card"><div class="metric-icon purple">▤</div><div class="metric-label">Wartość magazynu</div><div class="metric-value money">@items.Sum(x => x.Price * x.StockQuantity).ToString("N0") zł</div><div class="metric-foot">Cena × liczba sztuk</div></div>
+</div>
+<div class="section-grid">
+    <section class="panel panel-wide">
+        <div class="panel-heading"><div><h2>Produkty w katalogu</h2><p>Najważniejsze pozycje w magazynie</p></div><a class="text-link" href="/products">Zobacz wszystkie →</a></div>
+        <div class="table-scroll"><table><thead><tr><th>PRODUKT</th><th>KATEGORIA</th><th>CENA</th><th>STAN</th></tr></thead><tbody>
+        @foreach (var item in items.Take(5))
+        {
+            <tr><td><strong>@item.Name</strong><span class="table-sub">@item.Sku</span></td><td>@item.Category</td><td>@item.Price.ToString("N2") zł</td><td><span class="status @(item.StockQuantity == 0 ? "status-danger" : item.IsLowStock ? "status-warning" : "status-good")">@(item.StockQuantity == 0 ? "Brak" : $"{item.StockQuantity} szt.")</span></td></tr>
+        }
+        </tbody></table></div>
+    </section>
+    <section class="panel next-panel"><div class="panel-heading"><div><h2>Co dalej?</h2><p>Plan rozwoju projektu</p></div></div>
+        <div class="step completed"><span>✓</span><div><strong>Etap 1: UI + produkty</strong><small>Dashboard, katalog, formularz, CRUD</small></div></div>
+        <div class="step"><span>2</span><div><strong>Etap 2: baza SQL</strong><small>SQLite i Entity Framework Core</small></div></div>
+        <div class="step"><span>3</span><div><strong>Etap 3: zamówienia</strong><small>Klienci, pozycje, statusy, OOP</small></div></div>
+    </section>
+</div>
+
+@code {
+    private IReadOnlyList<Product> items = [];
+    protected override void OnInitialized() => items = Products.All();
+}

@@ -1,0 +1,77 @@
+@page "/products/new"
+@page "/products/edit/{Id:guid}"
+@inject ProductService Products
+@inject NavigationManager Navigation
+
+<PageTitle>@(Id is null ? "Nowy produkt" : "Edytuj produkt") | CommerceFlow</PageTitle>
+<div class="page-heading"><div><div class="eyebrow">KATALOG / PRODUKTY</div><h1>@(Id is null ? "Dodaj produkt" : "Edytuj produkt")</h1><p>Uzupełnij informacje o produkcie, a następnie zapisz zmiany.</p></div><a class="btn" href="/products">← Wróć do listy</a></div>
+<section class="panel form-panel">
+    @if (!string.IsNullOrEmpty(error)) { <div class="notice notice-error">@error</div> }
+    @if (notFound) { <div class="notice notice-error">Nie znaleziono produktu. <a href="/products">Wróć do katalogu</a>.</div> }
+    else
+    {
+        <EditForm Model="model" OnValidSubmit="Save" FormName="product-form">
+            <DataAnnotationsValidator />
+            <div class="form-section-title">Podstawowe informacje</div>
+            <div class="field"><label for="name">Nazwa produktu</label><InputText id="name" class="field-input" @bind-Value="model.Name" placeholder="np. MacBook Air 13" /><ValidationMessage For="() => model.Name" /></div>
+            <div class="form-grid">
+                <div class="field"><label for="sku">SKU</label><InputText id="sku" class="field-input" @bind-Value="model.Sku" placeholder="np. MBA-13-M4" /><ValidationMessage For="() => model.Sku" /></div>
+                <div class="field"><label for="category">Kategoria</label><InputText id="category" class="field-input" @bind-Value="model.Category" placeholder="np. Laptopy" /><ValidationMessage For="() => model.Category" /></div>
+            </div>
+            <div class="form-section-title spaced">Cena i magazyn</div>
+            <div class="form-grid">
+                <div class="field"><label for="price">Cena (zł)</label><InputNumber id="price" class="field-input" @bind-Value="model.Price" step="0.01" min="0.01" /><ValidationMessage For="() => model.Price" /></div>
+                <div class="field"><label for="stock">Ilość na magazynie</label><InputNumber id="stock" class="field-input" @bind-Value="model.Stock" min="0" /><ValidationMessage For="() => model.Stock" /></div>
+            </div>
+            <div class="form-actions"><a class="btn" href="/products">Anuluj</a><button type="submit" class="btn btn-primary">Zapisz produkt</button></div>
+        </EditForm>
+    }
+</section>
+
+@code {
+    [Parameter] public Guid? Id { get; set; }
+    private ProductInput model = new();
+    private bool notFound;
+    private string? error;
+
+    protected override void OnParametersSet()
+    {
+        notFound = false;
+        error = null;
+        model = new();
+        if (Id is Guid id)
+        {
+            var product = Products.Find(id);
+            if (product is null) { notFound = true; return; }
+            model = new ProductInput { Name = product.Name, Sku = product.Sku, Category = product.Category, Price = product.Price, Stock = product.StockQuantity };
+        }
+    }
+
+    private void Save()
+    {
+        try
+        {
+            if (Id is Guid id) Products.Update(id, model.Name, model.Sku, model.Category, model.Price, model.Stock);
+            else Products.Create(model.Name, model.Sku, model.Category, model.Price, model.Stock);
+            Navigation.NavigateTo("/products?message=saved");
+        }
+        catch (ArgumentException ex) { error = ex.Message; }
+        catch (InvalidOperationException ex) { error = ex.Message; }
+    }
+
+    private sealed class ProductInput
+    {
+        [Required(ErrorMessage = "Podaj nazwę produktu.")]
+        [StringLength(100, ErrorMessage = "Maksymalnie 100 znaków.")]
+        public string Name { get; set; } = "";
+        [Required(ErrorMessage = "Podaj SKU.")]
+        [StringLength(30, ErrorMessage = "Maksymalnie 30 znaków.")]
+        public string Sku { get; set; } = "";
+        [Required(ErrorMessage = "Podaj kategorię.")]
+        public string Category { get; set; } = "";
+        [Range(typeof(decimal), "0.01", "999999999", ErrorMessage = "Cena musi być większa od zera.")]
+        public decimal Price { get; set; } = 1m;
+        [Range(0, 1000000, ErrorMessage = "Stan magazynowy nie może być ujemny.")]
+        public int Stock { get; set; }
+    }
+}
